@@ -1,0 +1,64 @@
+# Render "Blueprint" config -- deploys BOTH pieces of the app for free in
+# one step: the FastAPI backend (a Python web service) and the built React
+# frontend (a static site). Render assigns each service's public URL
+# deterministically from its name, so the two `fromService` references
+# below wire the URLs together automatically -- you never have to copy a
+# URL between dashboards by hand.
+#
+# To use: push this repo to GitHub, then in the Render dashboard choose
+# "New +" -> "Blueprint" and point it at the repo. Render reads this file
+# and creates both services in one go. See the "Free hosting on Render
+# (recommended)" section in README.md for the full walkthrough.
+
+services:
+  # --- Backend: FastAPI + LangGraph agents ---
+  - type: web
+    name: multi-agent-ai-system-backend
+    runtime: python
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: HF_BACKEND
+        value: inference_api
+      - key: HF_MODEL
+        value: Qwen/Qwen2.5-7B-Instruct
+      # Set this one for real in the Render dashboard after the first
+      # deploy (Environment tab) -- render.yaml never carries secrets.
+      - key: HUGGINGFACEHUB_API_TOKEN
+        sync: false
+      # Auto-filled with the frontend service's real URL below -- no
+      # manual copy-pasting needed for CORS to work.
+      - key: FRONTEND_ORIGIN
+        fromService:
+          type: web
+          name: multi-agent-ai-system-frontend
+          envVarKey: RENDER_EXTERNAL_URL
+
+  # --- Frontend: built React app, served as static files ---
+  - type: web
+    runtime: static
+    name: multi-agent-ai-system-frontend
+    plan: free
+    branch: main
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      # Auto-filled with the backend service's real URL -- baked into the
+      # Vite build as import.meta.env.VITE_API_BASE (see frontend/src/api.js).
+      - key: VITE_API_BASE
+        fromService:
+          type: web
+          name: multi-agent-ai-system-backend
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      # Single-page app: any path not matching a built asset falls back
+      # to index.html so React Router-style client-side routes (if any
+      # are added later) don't 404 on refresh.
+      - type: rewrite
+        source: /*
+        destination: /index.html

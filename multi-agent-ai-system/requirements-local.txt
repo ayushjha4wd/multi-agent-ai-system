@@ -1,0 +1,11 @@
+# Extra dependencies for HF_BACKEND=local (fully offline, no API token
+# needed at inference time -- the model weights are downloaded once from
+# the Hugging Face Hub the first time you run it, then cached locally).
+#
+#   pip install -r requirements.txt -r requirements-local.txt
+#
+# CPU-only works but is slow; a CUDA GPU (or Apple Silicon MPS) is
+# recommended for anything beyond the ~1.5B default model.
+transformers>=4.45.0
+torch>=2.2.0
+accelerate>=0.30.0
