@@ -43,7 +43,6 @@ services:
   - type: web
     runtime: static
     name: multi-agent-ai-system-frontend
-    plan: free
     branch: main
     buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist
