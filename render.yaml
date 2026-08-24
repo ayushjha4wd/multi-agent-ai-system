@@ -1,15 +1,13 @@
 # Render "Blueprint" config -- deploys BOTH pieces of the app for free in
 # one step: the FastAPI backend (a Python web service) and the built React
 # frontend (a static site). Render assigns each service's public URL
-# deterministically from its name, so the two `fromService` references
-# below wire the URLs together automatically -- you never have to copy a
-# URL between dashboards by hand.
+# deterministically from its name, so the `fromService` reference below
+# wires the frontend's build to the backend's URL automatically.
 #
 # To use: push this repo to GitHub, then in the Render dashboard choose
 # "New +" -> "Blueprint" and point it at the repo. Render reads this file
 # and creates both services in one go. See the "Free hosting on Render
 # (recommended)" section in README.md for the full walkthrough.
-
 services:
   # --- Backend: FastAPI + LangGraph agents ---
   - type: web
@@ -31,13 +29,11 @@ services:
       # deploy (Environment tab) -- render.yaml never carries secrets.
       - key: HUGGINGFACEHUB_API_TOKEN
         sync: false
-      # Auto-filled with the frontend service's real URL below -- no
-      # manual copy-pasting needed for CORS to work.
+      # Dashboard-managed (not auto-linked) -- fromService kept resolving
+      # unreliably across redeploys, so this is set manually in Render's
+      # Environment tab instead: https://multi-agent-ai-system-frontend.onrender.com
       - key: FRONTEND_ORIGIN
-        fromService:
-          type: web
-          name: multi-agent-ai-system-frontend
-          envVarKey: RENDER_EXTERNAL_URL
+        sync: false
 
   # --- Frontend: built React app, served as static files ---
   - type: web
@@ -54,10 +50,3 @@ services:
           type: web
           name: multi-agent-ai-system-backend
           envVarKey: RENDER_EXTERNAL_URL
-    routes:
-      # Single-page app: any path not matching a built asset falls back
-      # to index.html so React Router-style client-side routes (if any
-      # are added later) don't 404 on refresh.
-      - type: rewrite
-        source: /*
-        destination: /index.html
